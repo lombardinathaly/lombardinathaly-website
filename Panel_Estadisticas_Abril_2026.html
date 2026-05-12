@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Panel Estadísticas · Pierina Alves · Abril 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --pink: #C9217E;
+    --pink-soft: #FF4FA3;
+    --purple: #6E1FBF;
+    --black: #0E0E0E;
+    --gray-bg: #F5F5F7;
+    --gray-text: #6B6B70;
+    --green: #1F8A4C;
+    --red: #D14343;
+    --yellow: #F4D03F;
+    --border: #E5E5EA;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #FFF; color: var(--black); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; }
+
+  /* Navigation */
+  nav.tabs {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px 24px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  nav.tabs .brand {
+    font-weight: 800; font-size: 15px;
+    margin-right: 18px;
+    background: linear-gradient(90deg, var(--pink) 0%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: -0.5px;
+  }
+  nav.tabs button {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--gray-text);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  nav.tabs button:hover { background: var(--gray-bg); color: var(--black); }
+  nav.tabs button.active {
+    background: var(--black);
+    color: white;
+  }
+
+  section {
+    padding: 70px 32px;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: none;
+    animation: fadeIn 0.5s ease;
+  }
+  section.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .eyebrow {
+    color: var(--pink);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  h1.section-title {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+    line-height: 1.05;
+  }
+  h1.section-title span.accent {
+    background: linear-gradient(90deg, var(--pink) 0%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  p.lead {
+    font-size: 20px;
+    color: var(--gray-text);
+    max-width: 720px;
+    line-height: 1.5;
+    margin-bottom: 48px;
+  }
+
+  /* KPI grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 48px;
+  }
+  .kpi {
+    background: var(--gray-bg);
+    border-radius: 20px;
+    padding: 28px;
+    border: 1px solid var(--border);
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: default;
+  }
+  .kpi:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(201,33,126,0.12);
+  }
+  .kpi.featured {
+    background: linear-gradient(135deg, var(--pink) 0%, var(--purple) 100%);
+    color: white;
+    border-color: transparent;
+  }
+  .kpi.featured .kpi-label,
+  .kpi.featured .kpi-delta { color: rgba(255,255,255,0.85); }
+  .kpi-label {
+    font-size: 13px;
+    color: var(--gray-text);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    margin-bottom: 6px;
+  }
+  .kpi-value.medium { font-size: 36px; }
+  .kpi-delta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-text);
+  }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+
+  /* Card grid */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .card {
+    background: #FFF;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gray-text);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .card h3 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  /* Chart container */
+  .chart-box {
+    position: relative;
+    height: 320px;
+    margin-top: 12px;
+  }
+  .chart-box.tall { height: 380px; }
+
+  /* Top reels list */
+  .reels-list { display: flex; flex-direction: column; gap: 10px; }
+  .reel-item {
+    display: grid;
+    grid-template-columns: 40px 1fr auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    background: var(--gray-bg);
+    border-radius: 14px;
+    transition: background 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .reel-item:hover { background: #EFEFF4; border-left-color: var(--pink); }
+  .reel-rank {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--pink);
+    width: 32px;
+  }
+  .reel-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .reel-views {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black);
+  }
+  .reel-bar {
+    width: 100px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .reel-bar div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  /* Two-column comparison */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .compare-card {
+    border-radius: 20px;
+    padding: 28px;
+    border: 1px solid var(--border);
+  }
+  .compare-card.good { background: #F0FAF5; border-color: #C7E9D5; }
+  .compare-card.bad { background: #FDF1F1; border-color: #F2C9C9; }
+  .compare-card h3 {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .compare-card.good h3 { color: var(--green); }
+  .compare-card.bad h3 { color: var(--red); }
+  .compare-card ul { list-style: none; padding: 0; }
+  .compare-card li {
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .compare-card li:last-child { border-bottom: 0; }
+  .compare-card li strong { display: block; margin-bottom: 4px; }
+
+  /* Plan / Mayo */
+  .plan-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #FFF;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .plan-table th {
+    background: var(--black);
+    color: white;
+    padding: 16px 20px;
+    text-align: left;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .plan-table td {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 15px;
+  }
+  .plan-table tr:nth-child(even) td { background: var(--gray-bg); }
+  .plan-table .meta { font-weight: 700; color: var(--pink); }
+
+  /* Tag */
+  .tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-left: 6px;
+  }
+  .tag-pink { background: #FFE0EF; color: var(--pink); }
+  .tag-green { background: #DFF5E6; color: var(--green); }
+  .tag-red { background: #FBE0E0; color: var(--red); }
+  .tag-yellow { background: #FFF6CF; color: #8B6F00; }
+
+  /* Insight box */
+  .insight {
+    background: linear-gradient(135deg, #FFF7FB 0%, #FCEEFE 100%);
+    border: 1px solid #F5C8E0;
+    border-radius: 20px;
+    padding: 28px 32px;
+    margin: 32px 0 0;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .insight .ico {
+    width: 44px;
+    height: 44px;
+    background: var(--pink);
+    color: white;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .insight h4 { font-size: 18px; margin-bottom: 6px; font-weight: 800; }
+  .insight p { color: var(--gray-text); font-size: 15px; line-height: 1.6; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 60px 24px 80px;
+    color: var(--gray-text);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    h1.section-title { font-size: 38px; }
+    p.lead { font-size: 17px; }
+    .compare { grid-template-columns: 1fr; }
+    section { padding: 50px 20px; }
+    .kpi-value { font-size: 36px; }
+    .reel-item { grid-template-columns: 30px 1fr auto; }
+    .reel-bar { display: none; }
+  }
+
+  /* Demographic bars */
+  .demo-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 50px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .demo-row .label { font-weight: 600; }
+  .demo-row .bar {
+    background: var(--border);
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .demo-row .bar div {
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    height: 100%;
+    transition: width 1s ease;
+  }
+  .demo-row .pct { font-weight: 700; text-align: right; }
+
+  /* Pulse */
+  .pulse-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+</style>
+</head>
+<body>
+
+<nav class="tabs">
+  <div class="brand">PIERINA ALVES · ABRIL 2026</div>
+  <button class="tab-btn active" data-tab="resumen">Resumen</button>
+  <button class="tab-btn" data-tab="instagram">Instagram</button>
+  <button class="tab-btn" data-tab="contenido">Top Contenido</button>
+  <button class="tab-btn" data-tab="audiencia">Audiencia IG</button>
+  <button class="tab-btn" data-tab="youtube" style="background:#FF0000;color:white;">YouTube ⭐</button>
+  <button class="tab-btn" data-tab="tiktok">TikTok</button>
+  <button class="tab-btn" data-tab="diagnostico">Diagnóstico</button>
+  <button class="tab-btn" data-tab="plan">Plan Mayo</button>
+</nav>
+
+<!-- ============ RESUMEN ============ -->
+<section id="resumen" class="active">
+  <div class="eyebrow"><span class="pulse-dot"></span> Informe ejecutivo · 3 canales</div>
+  <h1 class="section-title">Abril tuvo un <span class="accent">descubrimiento clave</span>: YouTube es el canal donde el contenido largo de Pierina sí está funcionando.</h1>
+  <p class="lead">Instagram creció en alcance pero la duración de los reels está limitando la conversión. YouTube — con 4:32 min de retención media y +7.5% del canal — confirma que el contenido educativo profundo tiene su lugar. TikTok sigue siendo el canal pendiente.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi featured">
+      <div class="kpi-label">⭐ YouTube · retención media</div>
+      <div class="kpi-value">4:32</div>
+      <div class="kpi-delta">minutos por visualización — el gran positivo del mes</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Visualizaciones IG</div>
+      <div class="kpi-value medium">282,915</div>
+      <div class="kpi-delta">36.3% anuncios</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Seguidores IG</div>
+      <div class="kpi-value medium">49,741</div>
+      <div class="kpi-delta up">+239 netos</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">YouTube · views</div>
+      <div class="kpi-value medium">4,807</div>
+      <div class="kpi-delta up">+907 más de lo habitual</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">YouTube · suscriptores nuevos</div>
+      <div class="kpi-value medium">+94</div>
+      <div class="kpi-delta up">+7.5% del canal en 28 días</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">YouTube · horas vistas</div>
+      <div class="kpi-value medium">363.2</div>
+      <div class="kpi-delta up">+93.2 más de lo habitual</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cuentas alcanzadas IG</div>
+      <div class="kpi-value medium">81,225</div>
+      <div class="kpi-delta up">+81.3% vs Marzo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Interacciones IG</div>
+      <div class="kpi-value medium">7,129</div>
+      <div class="kpi-delta">15.8% anuncios</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Visualizaciones · evolución</div>
+      <h3>+6% vs Marzo</h3>
+      <div class="chart-box"><canvas id="chartViews"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Reparto del alcance</div>
+      <h3>Seguidores vs no seguidores</h3>
+      <div class="chart-box"><canvas id="chartReach"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <div class="ico">!</div>
+    <div>
+      <h4>El insight central del mes</h4>
+      <p>El \"problema\" de los reels largos en Instagram y el éxito de YouTube son <strong>la misma historia vista desde dos ángulos</strong>: el contenido largo de Pierina ES bueno, pero estaba en el canal equivocado. La estrategia de Mayo es producir 1 video largo en YouTube y derivar de ahí 3-5 reels cortos para Instagram y TikTok. Repurposing inteligente, no duplicación.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ YOUTUBE ============ -->
+<section id="youtube">
+  <div class="eyebrow" style="color:#FF0000;">YouTube · El gran punto positivo de Abril ⭐</div>
+  <h1 class="section-title">YouTube validó que el contenido largo <span class="accent">sí funciona</span>.</h1>
+  <p class="lead">Si Instagram fue visibilidad y TikTok es oportunidad pendiente, YouTube fue el canal que respondió: 4,807 visualizaciones, 363.2 horas vistas, +94 suscriptores y una retención media de 4:32 minutos por video.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi featured" style="background: linear-gradient(135deg, #FF0000 0%, #C9217E 100%);">
+      <div class="kpi-label">Visualizaciones · 28 días</div>
+      <div class="kpi-value">4,807</div>
+      <div class="kpi-delta">+907 más de lo habitual</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Tiempo de visualización</div>
+      <div class="kpi-value medium">363.2 h</div>
+      <div class="kpi-delta up">+93.2 más de lo habitual</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Duración media por visualización</div>
+      <div class="kpi-value medium">4:32 min</div>
+      <div class="kpi-delta up">Audiencia consume largo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Suscriptores nuevos</div>
+      <div class="kpi-value medium">+94</div>
+      <div class="kpi-delta up">+7.5% del canal en 28d</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total suscriptores</div>
+      <div class="kpi-value medium">1,261</div>
+      <div class="kpi-delta">Base del canal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Impresiones</div>
+      <div class="kpi-value medium">50,093</div>
+      <div class="kpi-delta">CTR 6.3% global</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Usuarios nuevos</div>
+      <div class="kpi-value medium">60.2%</div>
+      <div class="kpi-delta up">Canal creciendo, no retroalimentándose</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">CTR · Búsqueda YouTube</div>
+      <div class="kpi-value medium">11.7%</div>
+      <div class="kpi-delta up">SEO funcionando muy bien</div>
+    </div>
+  </div>
+
+  <h2 style="font-size: 28px; margin: 50px 0 20px; font-weight: 800;">Videos top del mes</h2>
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table class="plan-table" style="border:none;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Video</th>
+          <th>Duración</th>
+          <th>Views</th>
+          <th>CTR</th>
+          <th>Subs</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1</strong></td><td><strong>"Te enseño a crear tu portafolio UGC desde cero"</strong></td><td>17:01</td><td class="meta">1,746 (36.3%)</td><td>8.3%</td><td>+21</td></tr>
+        <tr><td><strong>2</strong></td><td><strong>"Si quieres vivir del contenido este 2026, hay cosas que…"</strong></td><td>10:13</td><td class="meta">1,639 (34.1%)</td><td>5.9%</td><td>+26</td></tr>
+        <tr><td><strong>3</strong></td><td><strong>"Cómo crecer desde cero en Instagram sin publicar 24/7"</strong></td><td>14:54</td><td class="meta">756 (15.7%)</td><td>5.3%</td><td>+21</td></tr>
+        <tr><td><strong>4</strong></td><td><strong>"Construye tu marca personal como creadora"</strong></td><td>7:57</td><td class="meta">183 (3.8%)</td><td>4.9%</td><td>+5</td></tr>
+        <tr><td><strong>5</strong></td><td><strong>"Mi método de 4 fases para vivir de la creación"</strong></td><td>10:39</td><td class="meta">174 (3.6%)</td><td>5.2%</td><td>+4</td></tr>
+        <tr><td><strong>6</strong></td><td><strong>"Plan de contenido para posicionarte como creadora"</strong></td><td>17:26</td><td class="meta">112 (2.3%)</td><td>6.4%</td><td>+3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-grid" style="margin-top: 32px;">
+    <div class="card">
+      <div class="card-title">Fuentes de tráfico</div>
+      <h3>El algoritmo está empujando el contenido</h3>
+      <div class="chart-box tall"><canvas id="chartYTTraffic"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Audiencia · edad</div>
+      <h3>57.5% concentrado en 25-34</h3>
+      <div class="chart-box tall"><canvas id="chartYTAge"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Países top — diversificación LATAM</div>
+      <h3>México lidera, no España</h3>
+      <div style="margin-top: 20px;">
+        <div class="demo-row"><div class="label">México</div><div class="bar"><div style="width: 100%; background: linear-gradient(90deg, #FF0000, #C9217E);"></div></div><div class="pct">14.6%</div></div>
+        <div class="demo-row"><div class="label">España</div><div class="bar"><div style="width: 74%; background: linear-gradient(90deg, #FF0000, #C9217E);"></div></div><div class="pct">10.8%</div></div>
+        <div class="demo-row"><div class="label">EE.UU.</div><div class="bar"><div style="width: 71%; background: linear-gradient(90deg, #FF0000, #C9217E);"></div></div><div class="pct">10.4%</div></div>
+        <div class="demo-row"><div class="label">Argentina</div><div class="bar"><div style="width: 60%; background: linear-gradient(90deg, #FF0000, #C9217E);"></div></div><div class="pct">8.8%</div></div>
+        <div class="demo-row"><div class="label">Colombia</div><div class="bar"><div style="width: 59%; background: linear-gradient(90deg, #FF0000, #C9217E);"></div></div><div class="pct">8.7%</div></div>
+        <div class="demo-row"><div class="label">Venezuela</div><div class="bar"><div style="width: 42%; background: linear-gradient(90deg, #FF0000, #C9217E);"></div></div><div class="pct">6.1%</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Género del espectador</div>
+      <h3>85.5% mujeres · más concentrado que IG</h3>
+      <div class="chart-box"><canvas id="chartYTGender"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Usuarios nuevos vs recurrentes</div>
+      <h3>El canal está captando público nuevo</h3>
+      <div class="chart-box"><canvas id="chartYTUsers"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Comparativa de retención · IG vs YouTube</div>
+      <h3>Mismo creador, dos mundos opuestos</h3>
+      <div style="padding: 20px 0;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px; background: #FDF1F1; border-radius: 14px; margin-bottom: 14px;">
+          <div>
+            <div style="font-size: 13px; color: var(--gray-text); font-weight: 600;">INSTAGRAM</div>
+            <div style="font-size: 16px; font-weight: 700; margin-top: 4px;">Reels largos pierden retención</div>
+          </div>
+          <div style="font-size: 36px; font-weight: 800; color: var(--red);">~30s</div>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px; background: #F0FAF5; border-radius: 14px;">
+          <div>
+            <div style="font-size: 13px; color: var(--gray-text); font-weight: 600;">YOUTUBE</div>
+            <div style="font-size: 16px; font-weight: 700; margin-top: 4px;">Audiencia se queda en videos de 10-17 min</div>
+          </div>
+          <div style="font-size: 36px; font-weight: 800; color: var(--green);">4:32</div>
+        </div>
+        <div style="margin-top: 18px; padding: 16px; background: var(--gray-bg); border-radius: 12px; font-size: 14px; line-height: 1.5;">
+          <strong>Lectura:</strong> el contenido largo no es el problema, el canal sí. YouTube es donde Pierina puede explotar sus videos completos.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight" style="background: linear-gradient(135deg, #FFF1F1 0%, #FFE0EF 100%); border-color: #FFC1C1;">
+    <div class="ico" style="background: #FF0000;">▶</div>
+    <div>
+      <h4>El insight estratégico clave del informe</h4>
+      <p>La estrategia ganadora de Mayo es <strong>producir 1 video largo en YouTube por semana</strong> y derivar de ahí 3 reels cortos (30-60 seg) para Instagram + 2-3 versiones para TikTok. Un solo guion alimenta tres canales, cada uno respetando su formato nativo. Esto multiplica el ROI del esfuerzo de producción sin sacrificar la profundidad del contenido.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INSTAGRAM ============ -->
+<section id="instagram">
+  <div class="eyebrow">Instagram · 1 al 30 de abril</div>
+  <h1 class="section-title">Instagram fue el <span class="accent">canal estrella</span> del mes.</h1>
+  <p class="lead">Crecimiento en alcance, comunidad y engagement. Pero los datos también muestran dónde se está dejando público en la mesa.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Reels publicados</div>
+      <div class="kpi-value">9</div>
+      <div class="kpi-delta">Frecuencia mejorada</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Publicaciones feed</div>
+      <div class="kpi-value">2</div>
+      <div class="kpi-delta down">Subexplotado</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Reels views</div>
+      <div class="kpi-value medium">78 mil</div>
+      <div class="kpi-delta up">+5% vs Marzo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Empezaron a seguir</div>
+      <div class="kpi-value medium">+795</div>
+      <div class="kpi-delta up">Bruto positivo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Dejaron de seguir</div>
+      <div class="kpi-value medium">-556</div>
+      <div class="kpi-delta down">Pérdida alta</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Toques link bio</div>
+      <div class="kpi-value medium">346</div>
+      <div class="kpi-delta">+6.1% (poco vs alcance)</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Visualizaciones por formato</div>
+      <h3>Historias dominan en volumen</h3>
+      <div class="chart-box"><canvas id="chartFormatViews"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Interacciones por formato</div>
+      <h3>Reels concentran el engagement</h3>
+      <div class="chart-box"><canvas id="chartFormatInt"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Desglose de interacciones en reels</div>
+      <h3>7,129 acciones · señal sana</h3>
+      <div class="chart-box tall"><canvas id="chartInteractions"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Crecimiento de seguidores</div>
+      <h3>+795 nuevos, -556 perdidos</h3>
+      <div class="chart-box tall"><canvas id="chartFollowers"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <div class="ico">i</div>
+    <div>
+      <h4>643 guardados + 326 compartidos = autoridad de marca</h4>
+      <p>Cuando alguien guarda un reel le está diciendo a Instagram que "esto vale la pena volver a verlo". Esa señal pesa muchísimo en el algoritmo. La cuenta está demostrando ser de referencia, no solo entretenimiento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TOP CONTENIDO ============ -->
+<section id="contenido">
+  <div class="eyebrow">Qué resonó este mes</div>
+  <h1 class="section-title">El top de reels nos dice <span class="accent">qué quiere ver</span> tu audiencia.</h1>
+  <p class="lead">El reel más visto no es necesariamente el más amado. Aquí está la lectura cruzada de views vs likes vs guardados.</p>
+
+  <div class="card-grid">
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card-title">Top 10 reels por visualizaciones · Abril</div>
+      <div class="reels-list" id="reelsList"></div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Top reels por engagement (Me gusta)</div>
+      <h3>El reel más amado ≠ el más viralizado</h3>
+      <div class="chart-box"><canvas id="chartLikes"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Patrones que se repiten en el top</div>
+      <h3>Qué tienen en común los reels ganadores</h3>
+      <ul style="list-style: none; margin-top: 14px;">
+        <li style="padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px;">
+          <strong>Hook visual fuerte</strong><span class="tag tag-yellow">Texto grande</span>
+          <div style="color: var(--gray-text); margin-top: 4px;">Tipografía amarilla / blanca destacada en el primer frame</div>
+        </li>
+        <li style="padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px;">
+          <strong>Pregunta polémica o curiosa</strong><span class="tag tag-pink">"¿Botox antes de los 25?"</span>
+          <div style="color: var(--gray-text); margin-top: 4px;">Activa comentarios y "debate" silencioso</div>
+        </li>
+        <li style="padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px;">
+          <strong>Tema de identidad creadora</strong><span class="tag tag-green">Nicho real</span>
+          <div style="color: var(--gray-text); margin-top: 4px;">"Lo que descubrí sobre las creadoras" — 568 likes</div>
+        </li>
+        <li style="padding: 12px 0; font-size: 15px;">
+          <strong>CTA implícito o explícito</strong><span class="tag tag-pink">Comenta "Mapa"</span>
+          <div style="color: var(--gray-text); margin-top: 4px;">Lead magnet del workshop = +10K views combinados</div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="insight">
+    <div class="ico">★</div>
+    <div>
+      <h4>El reel viral no siempre es el reel valioso</h4>
+      <p><strong>"Te juro que lo haría de nuevo"</strong> tuvo 11,744 views pero solo 295 likes. <strong>"Lo que descubrí sobre las creadoras"</strong> tuvo 8,758 views pero 568 likes — casi el doble. El primero viralizó por hook, el segundo conecta más profundo. La estrategia ideal combina ambos: hook viral + contenido de identidad.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUDIENCIA ============ -->
+<section id="audiencia">
+  <div class="eyebrow">Quién está del otro lado</div>
+  <h1 class="section-title">Tu audiencia es <span class="accent">mujer profesional</span> hispanohablante de 25 a 44 años.</h1>
+  <p class="lead">Coincide perfectamente con el perfil del programa Crea y Monetiza. Toda la estrategia editorial debe reforzar ese match.</p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Género</div>
+      <h3>63.3% mujeres · 36.7% hombres</h3>
+      <div class="chart-box"><canvas id="chartGender"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Edad</div>
+      <h3>El núcleo está entre 25-44</h3>
+      <div id="demoAge" style="margin-top: 20px;">
+        <div class="demo-row"><div class="label">25-34</div><div class="bar"><div style="width: 87%"></div></div><div class="pct">43.5%</div></div>
+        <div class="demo-row"><div class="label">35-44</div><div class="bar"><div style="width: 43%"></div></div><div class="pct">21.3%</div></div>
+        <div class="demo-row"><div class="label">18-24</div><div class="bar"><div style="width: 34%"></div></div><div class="pct">16.9%</div></div>
+        <div class="demo-row"><div class="label">45-54</div><div class="bar"><div style="width: 18%"></div></div><div class="pct">9.0%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Países principales</div>
+      <h3>España es el motor</h3>
+      <div style="margin-top: 20px;">
+        <div class="demo-row"><div class="label">España</div><div class="bar"><div style="width: 100%"></div></div><div class="pct">66.3%</div></div>
+        <div class="demo-row"><div class="label">EE.UU.</div><div class="bar"><div style="width: 15%"></div></div><div class="pct">10.1%</div></div>
+        <div class="demo-row"><div class="label">México</div><div class="bar"><div style="width: 11%"></div></div><div class="pct">7.0%</div></div>
+        <div class="demo-row"><div class="label">Chile</div><div class="bar"><div style="width: 10%"></div></div><div class="pct">6.6%</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Ciudades top</div>
+      <h3>Madrid lidera, LATAM presente</h3>
+      <div style="margin-top: 20px;">
+        <div class="demo-row"><div class="label">Madrid</div><div class="bar"><div style="width: 100%"></div></div><div class="pct">7.3%</div></div>
+        <div class="demo-row"><div class="label">Santiago CL</div><div class="bar"><div style="width: 58%"></div></div><div class="pct">4.2%</div></div>
+        <div class="demo-row"><div class="label">Barcelona</div><div class="bar"><div style="width: 41%"></div></div><div class="pct">3.0%</div></div>
+        <div class="demo-row"><div class="label">Valencia</div><div class="bar"><div style="width: 37%"></div></div><div class="pct">2.7%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <div class="ico">♀</div>
+    <div>
+      <h4>La audiencia ya está alineada con el producto</h4>
+      <p>Mujeres jóvenes-profesionales de habla hispana, mayoría España + LATAM. Es exactamente el ICP de Crea y Monetiza. No hay que reinventar la línea editorial; hay que <strong>doblar la apuesta</strong> sobre los temas que ya funcionan en ese público.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIKTOK ============ -->
+<section id="tiktok">
+  <div class="eyebrow">TikTok · canal subutilizado</div>
+  <h1 class="section-title">TikTok está <span class="accent">esperando una estrategia propia</span>.</h1>
+  <p class="lead">Las cifras son las de un canal alimentado con sobras de Instagram. Hay una oportunidad enorme si se ataca con un plan diferenciado.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Visualizaciones (7 días)</div>
+      <div class="kpi-value">3,260</div>
+      <div class="kpi-delta down">-13% en 7 días</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Seguidores netos (7 días)</div>
+      <div class="kpi-value">+4</div>
+      <div class="kpi-delta down">0% — estancado</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Me gusta (7 días)</div>
+      <div class="kpi-value">103</div>
+      <div class="kpi-delta down">-24% en 7 días</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Vista 30 días (top reel)</div>
+      <div class="kpi-value medium">12 mil</div>
+      <div class="kpi-delta">"Te juro que lo haría"</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Comparativa Instagram vs TikTok</div>
+      <h3>El gap del canal</h3>
+      <div class="chart-box tall"><canvas id="chartCompare"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Por qué TikTok no está despegando</div>
+      <h3>Los 4 frenos detectados</h3>
+      <ul style="list-style: none; margin-top: 14px;">
+        <li style="padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px;">
+          <strong style="color: var(--red);">1. Contenido reciclado de IG</strong>
+          <div style="color: var(--gray-text); margin-top: 4px;">Mismo formato, misma tipografía, mismo ritmo</div>
+        </li>
+        <li style="padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px;">
+          <strong style="color: var(--red);">2. Hooks no nativos a la plataforma</strong>
+          <div style="color: var(--gray-text); margin-top: 4px;">TikTok premia lo conversacional, no el texto en pantalla decorativo</div>
+        </li>
+        <li style="padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px;">
+          <strong style="color: var(--red);">3. Frecuencia muy baja</strong>
+          <div style="color: var(--gray-text); margin-top: 4px;">El algoritmo exige 4-5 videos/semana mínimo</div>
+        </li>
+        <li style="padding: 14px 0; font-size: 15px;">
+          <strong style="color: var(--red);">4. Sin uso de audios trending</strong>
+          <div style="color: var(--gray-text); margin-top: 4px;">Se pierde la ventana de 48h que da el alcance orgánico</div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DIAGNÓSTICO ============ -->
+<section id="diagnostico">
+  <div class="eyebrow">Diagnóstico estratégico</div>
+  <h1 class="section-title">Qué funcionó <span class="accent">vs</span> qué no.</h1>
+  <p class="lead">La diferencia entre seguir creciendo o estancarnos está en estos puntos. Cada uno es accionable para Mayo.</p>
+
+  <div class="compare">
+    <div class="compare-card good">
+      <h3>✓ Lo que funcionó</h3>
+      <ul>
+        <li>
+          <strong>⭐ YouTube como canal flagship</strong>
+          4,807 views, 363.2 horas vistas, +94 suscriptores (+7.5% del canal), 4:32 min de retención media y 60.2% de público nuevo. El gran descubrimiento del mes.
+        </li>
+        <li>
+          <strong>SEO de YouTube funcionando</strong>
+          23.4% del tráfico viene de búsqueda con CTR 11.7%. Los títulos están conectando con consultas reales de creadoras.
+        </li>
+        <li>
+          <strong>Frecuencia consistente IG</strong>
+          9 reels + 2 publicaciones disparó el alcance +81.3%. El propio Instagram lo confirma en el resumen mensual.
+        </li>
+        <li>
+          <strong>Hooks visuales fuertes</strong>
+          Texto grande, frases provocadoras, primer frame con energía. "Te juro", "Botox", "Lo que descubrí" — todos en el top.
+        </li>
+        <li>
+          <strong>Tema identidad creadora</strong>
+          Los reels sobre la realidad de ser creadora son los que más conectan (568 likes en "Lo que descubrí sobre las creadoras").
+        </li>
+        <li>
+          <strong>Lead magnet "Comenta MAPA"</strong>
+          Los reels de promoción del workshop sumaron +10K views combinados. La estrategia funciona.
+        </li>
+        <li>
+          <strong>Alta tasa de guardados</strong>
+          643 guardados es señal de autoridad. Instagram premia este KPI.
+        </li>
+        <li>
+          <strong>Penetración a no seguidores</strong>
+          46.2% del alcance fue gente nueva. La cuenta está rompiendo su burbuja.
+        </li>
+      </ul>
+    </div>
+
+    <div class="compare-card bad">
+      <h3>✗ Lo que no funcionó</h3>
+      <ul>
+        <li>
+          <strong>Duración excesiva de los videos</strong>
+          Reels que pasan de 1:30 pierden retención antes del payoff. El contenido tiene valor, pero el formato no respeta el tiempo de atención del feed.
+        </li>
+        <li>
+          <strong>Pérdida alta de seguidores</strong>
+          -556 dejaron de seguir. Hay que auditar si fue por sobrecarga de stories, promo del workshop o contenido fuera de línea.
+        </li>
+        <li>
+          <strong>Pocas publicaciones de feed</strong>
+          Solo 2 publicaciones en todo Abril. El feed es donde se construye identidad visual a largo plazo. Subexplotado.
+        </li>
+        <li>
+          <strong>Brecha alcance vs engagement</strong>
+          +81.3% de alcance vs 7,129 interacciones es bajo para casi 50K seguidores. El contenido no termina de convertir.
+        </li>
+        <li>
+          <strong>TikTok abandonado estratégicamente</strong>
+          Sin plan propio. +4 seguidores en 7 días en una cuenta con marca consolidada es desperdicio.
+        </li>
+        <li>
+          <strong>CTA al link en bio débil</strong>
+          Toques al link +6.1% mientras el alcance creció +81.3%. La conversión no aprovecha el alcance.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLAN MAYO ============ -->
+<section id="plan">
+  <div class="eyebrow">Plan estratégico</div>
+  <h1 class="section-title">Tres movimientos concretos para <span class="accent">Mayo</span>.</h1>
+  <p class="lead">Con estos tres cambios, el resto de las métricas deberían corregirse solas. Está respaldado por los datos del propio panel de Instagram.</p>
+
+  <div class="card-grid">
+    <div class="card" style="border-color: var(--pink); border-width: 2px;">
+      <div class="card-title" style="color: var(--pink);">Movimiento #1</div>
+      <h3 style="font-size: 24px;">Acortar duración</h3>
+      <p style="color: var(--gray-text); line-height: 1.6; margin: 10px 0;">Todos los reels nuevos: <strong>30 a 60 segundos</strong>. Ideas más largas se dividen en partes o se reescriben.</p>
+      <div class="tag tag-pink">Hook obligatorio en los primeros 3s</div>
+    </div>
+    <div class="card" style="border-color: var(--pink); border-width: 2px;">
+      <div class="card-title" style="color: var(--pink);">Movimiento #2</div>
+      <h3 style="font-size: 24px;">Subir frecuencia</h3>
+      <p style="color: var(--gray-text); line-height: 1.6; margin: 10px 0;"><strong>3 reels + 1 publicación a la semana</strong>. Eso es 12 reels + 4 publicaciones en Mayo (vs 9 + 2 en Abril).</p>
+      <div class="tag tag-pink">Recomendado por el propio Instagram</div>
+    </div>
+    <div class="card" style="border-color: var(--pink); border-width: 2px;">
+      <div class="card-title" style="color: var(--pink);">Movimiento #3</div>
+      <h3 style="font-size: 24px;">Activar TikTok</h3>
+      <p style="color: var(--gray-text); line-height: 1.6; margin: 10px 0;"><strong>4-5 videos a la semana</strong> con edición TikTok-nativa, audios trending y 1 LIVE semanal de 20-30 min.</p>
+      <div class="tag tag-pink">Resetear el algoritmo</div>
+    </div>
+  </div>
+
+  <h2 style="font-size: 28px; margin: 50px 0 20px; font-weight: 800;">Metas medibles de Mayo</h2>
+  <table class="plan-table">
+    <thead>
+      <tr>
+        <th>Métrica</th>
+        <th>Abril (real)</th>
+        <th>Mayo (meta)</th>
+        <th>Variación esperada</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Reels publicados</strong></td><td>9</td><td class="meta">12</td><td>+33%</td></tr>
+      <tr><td><strong>Publicaciones feed</strong></td><td>2</td><td class="meta">4</td><td>+100%</td></tr>
+      <tr><td><strong>Duración promedio reels</strong></td><td>+1:30</td><td class="meta">0:30 – 1:00</td><td>–50%</td></tr>
+      <tr><td><strong>Visualizaciones totales IG</strong></td><td>282,915</td><td class="meta">≈325,000</td><td>+15%</td></tr>
+      <tr><td><strong>Seguidores netos IG</strong></td><td>+239</td><td class="meta">+600</td><td>+150%</td></tr>
+      <tr><td><strong>Toques link externo</strong></td><td>346</td><td class="meta">500+</td><td>+45%</td></tr>
+      <tr><td><strong>Videos TikTok / semana</strong></td><td>&lt;2</td><td class="meta">4-5</td><td>+150%</td></tr>
+      <tr><td><strong>Seguidores TikTok (mes)</strong></td><td>~+16 est.</td><td class="meta">+200</td><td>+1100%</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight" style="margin-top: 40px;">
+    <div class="ico">✓</div>
+    <div>
+      <h4>La pregunta de Mayo</h4>
+      <p>¿Podemos mantener la calidad de contenido reduciendo a la mitad la duración? <strong>Sí.</strong> Cada reel debe tener un solo concepto. Si una idea necesita más, se convierte en serie de 2-3 partes. Es la forma de respetar tanto al algoritmo como a la audiencia.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Panel de análisis · Pierina Alves · Crea y Monetiza · Abril 2026<br>
+  Preparado por Project Manager · Datos de Instagram Insights y TikTok Studio
+</footer>
+
+<script>
+// Tab navigation
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    const target = document.getElementById(btn.dataset.tab);
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Re-render charts when tab becomes active
+    setTimeout(() => {
+      Object.values(window.charts || {}).forEach(c => c && c.resize && c.resize());
+    }, 100);
+  });
+});
+
+// Chart.js global defaults
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, Inter, sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#6B6B70';
+Chart.defaults.borderColor = '#E5E5EA';
+
+const PINK = '#C9217E';
+const PURPLE = '#6E1FBF';
+const SOFT_PINK = '#FF4FA3';
+const GRAY = '#D1D1D6';
+const BLACK = '#0E0E0E';
+
+window.charts = {};
+
+// Chart: Views evolution (resumen)
+window.charts.views = new Chart(document.getElementById('chartViews'), {
+  type: 'line',
+  data: {
+    labels: ['1', '5', '10', '15', '20', '25', '30'],
+    datasets: [
+      { label: 'Abril', data: [8000, 20000, 38000, 51000, 60000, 68000, 78000], borderColor: PINK, backgroundColor: 'rgba(201,33,126,0.08)', borderWidth: 3, tension: 0.4, fill: true, pointRadius: 0 },
+      { label: 'Marzo', data: [6000, 15000, 28000, 40000, 52000, 65000, 74000], borderColor: GRAY, backgroundColor: 'transparent', borderWidth: 2, borderDash: [4,4], tension: 0.4, fill: false, pointRadius: 0 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => (v/1000)+'k' } } }
+  }
+});
+
+// Chart: Reach segmentation (resumen)
+window.charts.reach = new Chart(document.getElementById('chartReach'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Seguidores', 'No seguidores'],
+    datasets: [{ data: [53.8, 46.2], backgroundColor: [PINK, PURPLE], borderWidth: 0 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+// Chart: Format views
+window.charts.formatViews = new Chart(document.getElementById('chartFormatViews'), {
+  type: 'bar',
+  data: {
+    labels: ['Historias', 'Reels', 'Publicaciones'],
+    datasets: [{ label: '% visualizaciones', data: [59.4, 34.3, 6.3], backgroundColor: [PINK, PURPLE, SOFT_PINK], borderRadius: 8, borderSkipped: false }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { ticks: { callback: v => v+'%' } } }
+  }
+});
+
+// Chart: Format interactions
+window.charts.formatInt = new Chart(document.getElementById('chartFormatInt'), {
+  type: 'bar',
+  data: {
+    labels: ['Reels', 'Historias', 'Publicaciones'],
+    datasets: [{ label: '% interacciones', data: [68.3, 25.3, 6.4], backgroundColor: [PINK, PURPLE, SOFT_PINK], borderRadius: 8, borderSkipped: false }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { ticks: { callback: v => v+'%' } } }
+  }
+});
+
+// Chart: Interactions breakdown
+window.charts.interactions = new Chart(document.getElementById('chartInteractions'), {
+  type: 'bar',
+  data: {
+    labels: ['Me gusta', 'Comentarios', 'Guardados', 'Compartidos', 'Reposts'],
+    datasets: [{ data: [3010, 798, 643, 326, 82], backgroundColor: [PINK, PURPLE, '#9C27B0', SOFT_PINK, '#FFB6D9'], borderRadius: 8, borderSkipped: false }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// Chart: Followers
+window.charts.followers = new Chart(document.getElementById('chartFollowers'), {
+  type: 'bar',
+  data: {
+    labels: ['Empezaron a seguir', 'Dejaron de seguir', 'Neto'],
+    datasets: [{ data: [795, -556, 239], backgroundColor: [PINK, '#E5E5EA', PURPLE], borderRadius: 8 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Top reels list
+const reels = [
+  { rank: 1, title: '"Te juro que lo haría de nuevo"', views: 11744, tag: 'Hook visual' },
+  { rank: 2, title: '"Me dijeron que crear contenido no es un trabajo"', views: 10612, tag: 'Identidad' },
+  { rank: 3, title: '"¿Botox antes de los 25?"', views: 10585, tag: 'Polémica' },
+  { rank: 4, title: '"Se le acusa" (3 crímenes creativos)', views: 8798, tag: 'Narrativo' },
+  { rank: 5, title: '"Lo que descubrí sobre las creadoras"', views: 8758, tag: 'Top likes' },
+  { rank: 6, title: '"Workshop Mapa de una Creadora"', views: 8149, tag: 'Workshop' },
+  { rank: 7, title: '"¿Por qué tu contenido no funciona?"', views: 7555, tag: 'Educativo' },
+  { rank: 8, title: '"Tendencia viral" / planos sin acción', views: 6490, tag: 'Tutorial' },
+  { rank: 9, title: '"No tiene que ser perfecto para empezar"', views: 6503, tag: 'Motivacional' },
+  { rank: 10, title: '"¿Código de descuento?"', views: 6160, tag: 'Conversión' }
+];
+const max = reels[0].views;
+const reelsList = document.getElementById('reelsList');
+reels.forEach(r => {
+  const pct = (r.views / max) * 100;
+  reelsList.insertAdjacentHTML('beforeend', `
+    <div class="reel-item">
+      <div class="reel-rank">${r.rank}</div>
+      <div>
+        <div class="reel-title">${r.title}<span class="tag tag-pink">${r.tag}</span></div>
+        <div class="reel-bar"><div style="width: ${pct}%"></div></div>
+      </div>
+      <div class="reel-views">${r.views.toLocaleString('es')}</div>
+      <div style="color: var(--gray-text); font-size: 12px;">views</div>
+    </div>
+  `);
+});
+
+// Chart likes
+window.charts.likes = new Chart(document.getElementById('chartLikes'), {
+  type: 'bar',
+  data: {
+    labels: ['"Lo que descubrí"', '"Se le acusa"', '"Código descuento"', '"Te juro que lo haría"'],
+    datasets: [{ data: [568, 489, 357, 295], backgroundColor: [PURPLE, PINK, SOFT_PINK, '#FFB6D9'], borderRadius: 8 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// Chart gender
+window.charts.gender = new Chart(document.getElementById('chartGender'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Mujeres', 'Hombres'],
+    datasets: [{ data: [63.3, 36.7], backgroundColor: [PINK, PURPLE], borderWidth: 0 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+// Chart compare IG vs TT
+window.charts.compare = new Chart(document.getElementById('chartCompare'), {
+  type: 'bar',
+  data: {
+    labels: ['Visualizaciones (7d)', 'Likes (7d)', 'Seguidores netos (7d)'],
+    datasets: [
+      { label: 'Instagram (estimado 7d)', data: [70000, 750, 60], backgroundColor: PINK, borderRadius: 6 },
+      { label: 'TikTok (real 7d)', data: [3260, 103, 4], backgroundColor: GRAY, borderRadius: 6 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { type: 'logarithmic', ticks: { callback: v => v.toLocaleString('es') } } }
+  }
+});
+</script>
+</body>
+</html>
